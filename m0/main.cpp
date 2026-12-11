@@ -16,10 +16,27 @@ struct Player {
     std::vector<Item> inventory;
 };
 
+std::string promptUserInput(){
+  std::string prompt = "> ";
+  std::cout << prompt;
+
+  std::string input;
+  std::cin >> input;
+
+  return input;
+};
+
+void mainMenu(){
+  while (true) {
+    std::string userInput = promptUserInput();
+
+    if(userInput == "exit"){
+      break;
+    }
+  }
+};
+
 int main() {
-    Item apple{"apple", 5};
-    Item potion{"potion", 5};
-    std::cout << apple.name + " " << apple.count << "\n";
-    std::cout << potion.name + " " << potion.count << "\n";
+    mainMenu();
     return 0;
 };
