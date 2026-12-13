@@ -69,7 +69,7 @@ std::vector<std::string> parseCommand(const std::string &s) {
 }
 
 // Find an item from a vector
-std::optional<std::size_t> findItemIndex(const std::vector<Item> &v, std::string &s) {
+std::optional<std::size_t> findItemIndex(const std::vector<Item> &v, const std::string &s) {
     for (std::size_t i = 0; i < v.size(); i++) {
         if (v[i].name == s) {
             return i;
@@ -78,22 +78,36 @@ std::optional<std::size_t> findItemIndex(const std::vector<Item> &v, std::string
     return std::nullopt;
 }
 
-void addCommand(const std::vector<std::string> &command, std::vector<Item> item) {
-    // Error checking block of code
-    auto errorMessage = []() { std::cout << "Incorrect command. Use add <item> <count>\n"; };
-    std::string itemName;
-    int count;
-
+void addCommand(const std::vector<std::string> &command, std::vector<Item> &item) {
     if (command.size() != 3) {
-        errorMessage();
+        std::cout << "Invalid command. Use add <name> <amount>\n";
         return;
     }
 
+    int count = 0;
     try {
         count = std::stoi(command[2]);
     } catch (std::exception &e) {
-        std::cout << "Command block 3 is not a number!\n" << e.what();
+        std::cout << "Amount is not a whole number\n" << e.what();
+        return;
     }
+
+    if (count < 1) {
+        std::cout << "Amount must be a positive number\n";
+        return;
+    }
+    const std::string &name = command[1];
+    const std::optional<std::size_t> index = findItemIndex(item, name);
+
+    if (!index and count > 0) {
+        item.reserve(1);
+        item.emplace_back(name, count);
+    } else if (index and count > 0) {
+        item[*index].count += count;
+    } else {
+        std::cout << "Invalid command. Use add <name> <amount>\n";
+    }
+    return;
 }
 
 void mainLoop() {
@@ -101,20 +115,21 @@ void mainLoop() {
 
     while (true) {
         std::cout << '>';
-        std::vector<Item> inventory;
         std::string input;
 
         std::getline(std::cin >> std::ws, input);
         std::vector<std::string> parsedCommand = parseCommand(input);
 
-        for (const auto &i : parsedCommand) {
-            std::cout << i << '\n';
+        if (parsedCommand.empty()) {
+            continue;
+        } else if (parsedCommand[0] == "quit") {
+            break;
+        } else if (parsedCommand[0] == "add") {
+            addCommand(parsedCommand, inventory);
         }
 
-        if (input == "quit") {
-            break;
-        } else {
-            std::cout << "Invalid Command. Check your input, or type help.\n";
+        for (const Item &item : inventory) {
+            std::cout << item.name << '\t' << item.count << '\n';
         }
     }
 }
