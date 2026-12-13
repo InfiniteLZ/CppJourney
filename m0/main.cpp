@@ -80,12 +80,15 @@ std::optional<std::size_t> findItemIndex(const std::vector<Item> &v, const std::
     return std::nullopt;
 }
 
+// Add item to the inventory vector
 void addCommand(const std::vector<std::string> &command, std::vector<Item> &item) {
+    // Ensure there are the correct number of arguments for command
     if (command.size() != 3) {
         std::cout << "Invalid command. Use add <name> <amount>\n";
         return;
     }
 
+    // Attempts to convert the count argument to a number
     int count = 0;
     std::size_t charsProcessed = 0;
     try {
@@ -97,15 +100,17 @@ void addCommand(const std::vector<std::string> &command, std::vector<Item> &item
         std::cout << "Problem converting the count\n";
     }
 
+    // If the command does not have the correct argument count, or count is negative, kick it back
     if (command[2].length() != charsProcessed) {
         std::cout << "Invalid command. Use add <name> <amount>\n";
         return;
     }
-
     if (count < 1) {
         std::cout << "Amount must be a positive number\n";
         return;
     }
+
+    // if all looks good, add the item or update the item count
     const std::string &name = command[1];
     const std::optional<std::size_t> index = findItemIndex(item, name);
 
@@ -119,30 +124,40 @@ void addCommand(const std::vector<std::string> &command, std::vector<Item> &item
     return;
 }
 
+void showInventory(const std::vector<Item> &v) {
+    if (v.empty()) {
+        std::cout << "Inventory is empty\n";
+    }
+    for (const Item &item : v) {
+        std::cout << item.name << '\t' << item.count << '\n';
+    }
+    return;
+}
+
 void mainLoop() {
     std::vector<Item> inventory;
 
     while (true) {
-        std::cout << '>';
-        std::string input;
+        std::cout << '>'; // Prompt
 
+        // Turn the string into a vector of commands
+        std::string input;
         if (!std::getline(std::cin >> std::ws, input)) {
             break;
         };
         std::vector<std::string> parsedCommand = parseCommand(input);
 
+        // Command block
         if (parsedCommand.empty()) {
             continue;
         } else if (parsedCommand[0] == "quit") {
             break;
         } else if (parsedCommand[0] == "add") {
             addCommand(parsedCommand, inventory);
+        } else if (parsedCommand[0] == "show") {
+            showInventory(inventory);
         } else {
             std::cout << "No valid command given. use help to find correct usage.\n";
-        }
-
-        for (const Item &item : inventory) {
-            std::cout << item.name << '\t' << item.count << '\n';
         }
     }
 }
