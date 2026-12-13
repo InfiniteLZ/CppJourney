@@ -1,1 +1,22 @@
 # Learning Log
+## 2026-12-13
+- **Chapter:** (N/A)
+- **Built:**
+  - Command parser that splits a line into words, supports quoted names, and rejects bad quotes
+  - `add` command: creates an item or increases its count, and rejects bad amounts
+  - Ctrl+D now exits cleanly
+- **Had help with:** `findItemIndex` and `std::optional`, guard clauses, `try`/`catch` layout
+- **Bugs I hit:**
+  - Inventory was declared inside the loop, so it reset on every command
+  - Changing a copy of an item didn't change the original
+  - Caught only `invalid_argument`, so a huge number crashed the program (`out_of_range`)
+- **Confused by:** copies vs. references, scope, when to use `const &`, why `npos` is a huge number
+- **Learned:** check everything first, then change the data
+- **Enjoyed:** Building the parser and finding edge cases that would cause an invalid command to execute
+- **Study:** C++ Primer §2.3.1 and §6.2 (references), §2.2.4 (scope), §2.4 (`const`), §5.6 (exceptions), §2.1.2 (signed/unsigned)
+- **Next step:**
+  - [ ] Add the missing `return` in the second `catch`
+  - [ ] Remove the branch in `addCommand` that can never run
+  - [ ] Handle totals too big for an `int`
+  - [ ] Pull amount checking into `parseAmount`
+  - [ ] Write `show`, then `remove` (try it without help first), then `help`
