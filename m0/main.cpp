@@ -1,7 +1,9 @@
 #include <cstddef>
+#include <exception>
 #include <iostream>
 #include <istream>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <utility>
 #include <vector>
@@ -85,10 +87,18 @@ void addCommand(const std::vector<std::string> &command, std::vector<Item> &item
     }
 
     int count = 0;
+    std::size_t charsProcessed = 0;
     try {
-        count = std::stoi(command[2]);
+        count = std::stoi(command[2], &charsProcessed);
+    } catch (std::invalid_argument &e) {
+        std::cout << "Amount is not a whole number\n";
+        return;
     } catch (std::exception &e) {
-        std::cout << "Amount is not a whole number\n" << e.what();
+        std::cout << "Problem converting the count\n";
+    }
+
+    if (command[2].length() != charsProcessed) {
+        std::cout << "Invalid command. Use add <name> <amount>\n";
         return;
     }
 
@@ -99,10 +109,9 @@ void addCommand(const std::vector<std::string> &command, std::vector<Item> &item
     const std::string &name = command[1];
     const std::optional<std::size_t> index = findItemIndex(item, name);
 
-    if (!index and count > 0) {
-        item.reserve(1);
+    if (!index) {
         item.emplace_back(name, count);
-    } else if (index and count > 0) {
+    } else if (index) {
         item[*index].count += count;
     } else {
         std::cout << "Invalid command. Use add <name> <amount>\n";
@@ -117,7 +126,9 @@ void mainLoop() {
         std::cout << '>';
         std::string input;
 
-        std::getline(std::cin >> std::ws, input);
+        if (!std::getline(std::cin >> std::ws, input)) {
+            break;
+        };
         std::vector<std::string> parsedCommand = parseCommand(input);
 
         if (parsedCommand.empty()) {
@@ -126,6 +137,8 @@ void mainLoop() {
             break;
         } else if (parsedCommand[0] == "add") {
             addCommand(parsedCommand, inventory);
+        } else {
+            std::cout << "No valid command given. use help to find correct usage.\n";
         }
 
         for (const Item &item : inventory) {
