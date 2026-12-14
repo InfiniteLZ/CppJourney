@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M0: Inventory Command Loop — Project Brief</title>
+<style>
+  /* Srcery palette */
+  :root {
+    --black: #1C1B19;        --hard-black: #121212;
+    --xgray1: #262626;       --xgray3: #3A3A3A;
+    --bright-black: #918175; --white: #BAA67F;     --bright-white: #FCE8C3;
+    --red: #EF2F27;          --bright-red: #F75341;
+    --green: #519F50;        --bright-green: #98BC37;
+    --yellow: #FBB829;       --bright-yellow: #FED06E;
+    --blue: #2C78BF;         --bright-blue: #68A8E4;
+    --magenta: #E02C6D;      --bright-magenta: #FF5C8F;
+    --cyan: #0AAEB3;         --bright-cyan: #2BE4D0;
+    --orange: #FF5F00;       --bright-orange: #FF8700;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--black); }
+  body {
+    margin: 0 auto; max-width: 920px; padding: 48px 28px 96px;
+    color: var(--bright-white); background: var(--black);
+    font: 15px/1.65 "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, Consolas, monospace;
+  }
+  h1 { color: var(--bright-orange); font-size: 1.7rem; line-height: 1.3; margin: 0 0 4px; }
+  .byline { color: var(--bright-black); margin: 0 0 36px; }
+  h2 {
+    color: var(--yellow); font-size: 1.2rem; margin: 44px 0 14px;
+    padding-bottom: 6px; border-bottom: 1px solid var(--xgray3);
+  }
+  h2::before { content: "## "; color: var(--bright-black); }
+  p { margin: 0 0 14px; }
+  strong { color: var(--bright-yellow); }
+  em { color: var(--bright-magenta); font-style: italic; }
+  .label { color: var(--bright-blue); font-weight: 700; margin: 22px 0 10px; }
+  code {
+    color: var(--bright-cyan); background: var(--xgray1);
+    padding: 1px 6px; border-radius: 3px; font-size: 0.92em;
+  }
+  pre {
+    background: var(--hard-black); border-left: 3px solid var(--green);
+    padding: 14px 18px; overflow-x: auto; margin: 0 0 16px; border-radius: 3px;
+  }
+  pre code { background: none; padding: 0; color: var(--white); }
+  pre .prompt { color: var(--bright-green); }
+  pre .cmd { color: var(--bright-white); }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 18px; font-size: 0.93em; }
+  th {
+    text-align: left; color: var(--bright-blue); background: var(--xgray1);
+    padding: 8px 10px; border-bottom: 2px solid var(--blue);
+  }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--xgray3); vertical-align: top; }
+  tr:hover td { background: #22211E; }
+  tr.current td { color: var(--bright-orange); }
+  tr.current td code { color: var(--bright-orange); }
+  ul, ol { margin: 0 0 16px; padding-left: 26px; }
+  li { margin: 4px 0; }
+  li::marker { color: var(--orange); }
+  ol li::marker { color: var(--bright-orange); font-weight: 700; }
+  .callout {
+    border-left: 3px solid var(--bright-magenta); background: #231F1E;
+    padding: 12px 16px; margin: 16px 0; border-radius: 3px;
+  }
+  .callout strong { color: var(--bright-magenta); }
+  ul.tasks { list-style: none; padding-left: 4px; }
+  ul.tasks li { display: flex; gap: 10px; align-items: flex-start; }
+  ul.tasks input {
+    appearance: none; flex: none; width: 16px; height: 16px; margin-top: 4px;
+    border: 2px solid var(--bright-black); border-radius: 3px; cursor: pointer; background: var(--black);
+  }
+  ul.tasks input:checked { background: var(--bright-green); border-color: var(--bright-green); }
+  ul.tasks input:checked + span { color: var(--bright-black); text-decoration: line-through; }
+  ul.tasks input:checked + span code { color: var(--bright-black); }
+  .progress { color: var(--bright-black); font-size: 0.9em; margin: -6px 0 18px; }
+  .progress b { color: var(--bright-green); }
+  ::selection { background: var(--blue); color: var(--bright-white); }
+</style>
+</head>
+<body>
+
+<h1>M0: Inventory Command Loop — Project Brief</h1>
+<p class="byline">Dec 10, 2026 · cpp-journey / m0-inventory</p>
+
+<h2>Overview</h2>
+<p>Build a command-line program that keeps an in-memory inventory and changes it in response to typed commands. Expect it to take 2 sessions (about 2 hours total).</p>
+<p>This is the first component of the inventory engine. Later milestones keep this program and add to it:</p>
+<table>
+  <tr><th>Milestone</th><th>Adds</th><th>Reading</th></tr>
+  <tr class="current"><td><strong>M0 (this project)</strong></td><td>Command loop, state, input validation</td><td>PPP3 Ch 2–4</td></tr>
+  <tr><td>M1</td><td><code>Item</code>/<code>Inventory</code> classes that enforce their own rules</td><td>PPP3 Ch 7–8, 12</td></tr>
+  <tr><td>M2</td><td>Every accepted command appended to a log file, replayed on startup (a write-ahead log)</td><td>PPP3 Ch 9</td></tr>
+  <tr><td>M3</td><td>Binary records, checksums, crash recovery</td><td>PPP3 Ch 15–17</td></tr>
+  <tr><td>M4</td><td>Better containers, snapshots, tests</td><td>PPP3 Ch 18–21</td></tr>
+</table>
+<div class="callout"><strong>The one idea to take from M0:</strong> a command either fully succeeds or changes nothing. In M2, only commands that succeed get written to the log. If a bad command could partly change state, replaying the log would rebuild the wrong inventory. In a game economy, that's how items get duplicated.</div>
+
+<h2>Requirements</h2>
+<p>The program shows a <code>&gt;</code> prompt, reads one command at a time from standard input, and handles these five commands:</p>
+<table>
+  <tr><th>Command</th><th>Behavior</th><th>Output on success</th></tr>
+  <tr><td><code>add &lt;name&gt; &lt;n&gt;</code></td><td>Adds <code>n</code> to the item's count, creating the item if it doesn't exist</td><td><code>added 3 sword (now 3)</code></td></tr>
+  <tr><td><code>remove &lt;name&gt; &lt;n&gt;</code></td><td>Subtracts <code>n</code> from the item's count</td><td><code>removed 1 sword (now 4)</code></td></tr>
+  <tr><td><code>show</code></td><td>Lists every item with its count, in the order they were first added</td><td><code>sword: 4</code> (one line per item)</td></tr>
+  <tr><td><code>help</code></td><td>Lists the commands</td><td>Your own wording</td></tr>
+  <tr><td><code>quit</code></td><td>Exits the program with status 0</td><td>Nothing</td></tr>
+</table>
+<p class="label">Business rules (invariants):</p>
+<ol>
+  <li>An item's count is never negative.</li>
+  <li>An item whose count reaches 0 is removed from the inventory.</li>
+  <li>Item names are single words and case-sensitive (<code>Sword</code> and <code>sword</code> are different items).</li>
+  <li><code>n</code> must be a whole number of at least 1.</li>
+  <li>A command that fails changes nothing and prints a single line starting with <code>error:</code> that says what was wrong.</li>
+  <li>Bad input never crashes the program or makes it loop forever. After an error, the next command works normally.</li>
+  <li>End of input (Ctrl+D) exits cleanly, the same as <code>quit</code>.</li>
+</ol>
+
+<h2>Constraints</h2>
+<p>These limits are deliberate. Each tool you're not allowed yet becomes the lesson of a later milestone, and you'll understand it better after doing without it.</p>
+<table>
+  <tr><th>Use</th><th>Don't use yet</th><th>Why</th></tr>
+  <tr><td><code>struct Item { std::string name; int count; };</code></td><td><code>class</code>, private members</td><td>M1 is about making the data protect itself</td></tr>
+  <tr><td><code>std::vector&lt;Item&gt;</code></td><td><code>std::map</code>, <code>std::unordered_map</code></td><td>Writing a lookup by hand shows what a map does for you (M4)</td></tr>
+  <tr><td>Free functions</td><td>Templates, lambdas, <code>auto</code> everywhere</td><td>Explicit types keep the code readable while you learn</td></tr>
+  <tr><td><code>std::cin</code>, <code>std::cout</code>, <code>std::getline</code></td><td>Files</td><td>Files are M2</td></tr>
+  <tr><td>Return values and early returns to report errors</td><td>Exceptions, if they're new to you</td><td>PPP3 Ch 4 covers them; that reading is optional here</td></tr>
+</table>
+<p class="label">Code structure:</p>
+<ul>
+  <li>One file, <code>main.cpp</code>, in the <code>m0-inventory</code> folder of your <code>cpp-journey</code> repo.</li>
+  <li><code>main</code> contains only the loop and the decision about which command to run. Each command's work happens in its own function.</li>
+  <li>Write at least these functions (the exact signatures are up to you):
+    <ul>
+      <li><code>find_item</code> returns the position of an item in the vector, or a value meaning "not found"</li>
+      <li><code>add_item</code> and <code>remove_item</code> do the change, or report why it can't be done</li>
+      <li><code>print_inventory</code> handles <code>show</code></li>
+    </ul>
+  </li>
+  <li>It compiles with <strong>zero warnings</strong> under <code>make</code> (which runs <code>-Wall -Wextra -Wpedantic</code> plus the sanitizers).</li>
+</ul>
+
+<h2>Acceptance tests</h2>
+<p>The project is accepted when it passes every test below. Your error wording can differ, as long as each error is one line starting with <code>error:</code>.</p>
+<p class="label">Normal use:</p>
+<pre><code><span class="prompt">&gt;</span> <span class="cmd">add sword 3</span>
+added 3 sword (now 3)
+<span class="prompt">&gt;</span> <span class="cmd">add potion 5</span>
+added 5 potion (now 5)
+<span class="prompt">&gt;</span> <span class="cmd">add sword 2</span>
+added 2 sword (now 5)
+<span class="prompt">&gt;</span> <span class="cmd">remove sword 1</span>
+removed 1 sword (now 4)
+<span class="prompt">&gt;</span> <span class="cmd">remove potion 5</span>
+removed 5 potion (now 0)
+<span class="prompt">&gt;</span> <span class="cmd">show</span>
+sword: 4
+<span class="prompt">&gt;</span> <span class="cmd">quit</span></code></pre>
+<p class="label">Edge cases <span style="color:var(--bright-black);font-weight:400">(run <code>show</code> after each to confirm nothing changed)</span>:</p>
+<table>
+  <tr><th>#</th><th>Input</th><th>Expected</th></tr>
+  <tr><td>1</td><td><code>remove shield 1</code></td><td><code>error: no shield in inventory</code></td></tr>
+  <tr><td>2</td><td><code>remove sword 99</code> (sword has 4)</td><td><code>error: only 4 sword, can't remove 99</code>; sword stays 4</td></tr>
+  <tr><td>3</td><td><code>add sword 0</code></td><td>Error; amount must be at least 1</td></tr>
+  <tr><td>4</td><td><code>add sword -5</code></td><td>Error; amount must be at least 1</td></tr>
+  <tr><td>5</td><td><code>add sword banana</code></td><td>Error; the next command still works</td></tr>
+  <tr><td>6</td><td><code>add sword</code> (missing amount)</td><td>Error, or waits for the amount; either is fine if it doesn't break</td></tr>
+  <tr><td>7</td><td><code>fly away</code></td><td><code>error: unknown command 'fly'</code></td></tr>
+  <tr><td>8</td><td>Ctrl+D at the prompt</td><td>Exits cleanly, no infinite loop</td></tr>
+  <tr><td>9</td><td><code>show</code> on an empty inventory</td><td>A message such as <code>(empty)</code></td></tr>
+  <tr><td>10</td><td>Same session as above, with the sanitizers on</td><td>No AddressSanitizer or UBSan report</td></tr>
+</table>
+<div class="callout"><strong>Test 5 is the important one.</strong> When <code>cin &gt;&gt;</code> reads a word where it expects a number, <code>cin</code> goes into a failed state and every later read fails too. Find out what that looks like before you fix it.</div>
+
+<h2>Suggested plan</h2>
+<p>Get each step compiling and running before you start the next one. A small program that works beats a big one that doesn't compile.</p>
+<p class="label">Session 1: the normal path (about 60 min)</p>
+<ul class="tasks">
+  <li><input type="checkbox"><span>Read PPP3 Ch 2–3 for about 15 min: <code>string</code>, <code>vector</code>, <code>while</code>, <code>if</code></span></li>
+  <li><input type="checkbox"><span>Run <code>cj new m0-inventory</code> and check that <code>make run</code> prints the hello message</span></li>
+  <li><input type="checkbox"><span>Write a loop that reads a command word and echoes it back; <code>quit</code> exits</span></li>
+  <li><input type="checkbox"><span>Add <code>struct Item</code> and the vector, then <code>add</code> and <code>show</code></span></li>
+  <li><input type="checkbox"><span>Add <code>find_item</code> and use it so <code>add</code> increases an existing item instead of duplicating it</span></li>
+  <li><input type="checkbox"><span>Add <code>remove</code>, including deleting items that reach 0</span></li>
+  <li><input type="checkbox"><span><code>cj save "M0: add/remove/show working"</code>, then <code>cj log</code></span></li>
+</ul>
+<p class="label">Session 2: make it hard to break (about 60 min)</p>
+<ul class="tasks">
+  <li><input type="checkbox"><span>Read PPP3 Ch 4 for about 15 min, focusing on input errors and checking <code>cin</code>'s state</span></li>
+  <li><input type="checkbox"><span>Run edge cases 1–10 and write down which ones fail</span></li>
+  <li><input type="checkbox"><span>Fix them one at a time; run the whole table again after each fix</span></li>
+  <li><input type="checkbox"><span>Add <code>help</code></span></li>
+  <li><input type="checkbox"><span>Go through the review checklist below on your own code</span></li>
+  <li><input type="checkbox"><span><code>cj save "M0: input validation, all acceptance tests pass"</code>, then <code>cj log</code></span></li>
+</ul>
+<p class="label">Stretch goals (only after everything above is done):</p>
+<ul>
+  <li>Accept item names regardless of case (<code>Sword</code> and <code>sword</code> become one item)</li>
+  <li>A <code>count &lt;name&gt;</code> command that prints one item's count</li>
+  <li>Put the edge cases in a text file and run <code>./app &lt; tests.txt</code>. Feeding a file to standard input is your first automated test.</li>
+</ul>
+
+<h2>Definition of done and review checklist</h2>
+<p>M0 is done when every box below is ticked. Then submit it for review by pasting <code>main.cpp</code> and your latest <code>LOG.md</code> entry into a Claude session.</p>
+<p class="label">Done:</p>
+<ul class="tasks">
+  <li><input type="checkbox"><span>All acceptance tests pass, edge cases included</span></li>
+  <li><input type="checkbox"><span><code>make</code> gives zero warnings, and no sanitizer reports appear</span></li>
+  <li><input type="checkbox"><span>Committed and pushed with <code>cj save</code> and a message that says what changed</span></li>
+  <li><input type="checkbox"><span><code>LOG.md</code> has an entry for each session</span></li>
+</ul>
+<p class="label">Review your own code before submitting. These are the questions a reviewer will ask:</p>
+<ul class="tasks">
+  <li><input type="checkbox"><span><strong>Names:</strong> can someone tell what each variable and function does from its name alone? No <code>x</code>, <code>temp</code> or <code>data</code>.</span></li>
+  <li><input type="checkbox"><span><strong>Functions:</strong> does each function do one thing? Is <code>main</code> short enough to read at a glance?</span></li>
+  <li><input type="checkbox"><span><strong>No repeated code:</strong> is the find-the-item loop written once, in <code>find_item</code>, and not copied into <code>add</code> and <code>remove</code>?</span></li>
+  <li><input type="checkbox"><span><strong>Check, then change:</strong> does every command validate everything first and only then modify the vector? (This is the rule the M2 log depends on.)</span></li>
+  <li><input type="checkbox"><span><strong>Copies:</strong> are <code>Item</code>s and the vector passed by reference where the function changes them, and by <code>const</code> reference where it only reads them?</span></li>
+  <li><input type="checkbox"><span><strong>Magic values:</strong> if <code>find_item</code> uses a special value for "not found", is it named instead of a bare <code>-1</code>?</span></li>
+  <li><input type="checkbox"><span><strong>Comments:</strong> do they explain <em>why</em>, not <em>what</em>? <code>// remove empty items so show never prints 0</code> is useful. <code>// loop over vector</code> is not.</span></li>
+</ul>
+
+<h2>Resources and getting help</h2>
+<p class="label">Reading:</p>
+<table>
+  <tr><th>Topic</th><th>PPP3</th><th>C++ Primer (5th ed.)</th></tr>
+  <tr><td><code>string</code>, <code>vector</code>, loops</td><td>Ch 2–3</td><td>§3.2–3.3</td></tr>
+  <tr><td>Structs</td><td>Start of Ch 8 (optional for now)</td><td>§2.6.1</td></tr>
+  <tr><td>Handling input errors</td><td>Ch 4</td><td>§8.1.2 (condition states)</td></tr>
+</table>
+<p class="label">When you're stuck, in this order:</p>
+<ol>
+  <li>Read the first compiler error only, carefully. Fix it and recompile; later errors are often caused by the first one.</li>
+  <li>Add a temporary <code>std::cerr</code> line to print the values you think you have.</li>
+  <li>Run <code>make debug</code>, set a breakpoint (<code>break remove_item</code>), then use <code>run</code>, <code>next</code> and <code>print</code>.</li>
+  <li>After about 20 minutes stuck on one thing, ask for a <strong>hint</strong>, not a solution. Include what you expected, what happened, and what you've tried. Writing that out often solves the problem by itself; developers call this rubber-duck debugging.</li>
+</ol>
+<div class="callout"><strong>Next:</strong> M1 replaces <code>struct Item</code> with classes that make a negative count impossible instead of just checked for. Reading: PPP3 Ch 7–8.</div>
+
+<script>
+  // Remember ticked boxes in this browser, and show progress under each checklist.
+  const KEY = "m0-brief-checks";
+  const boxes = [...document.querySelectorAll("ul.tasks input")];
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) {}
+  boxes.forEach((b, i) => { b.checked = !!saved[i]; });
+
+  const lists = [...document.querySelectorAll("ul.tasks")];
+  const bars = lists.map(ul => {
+    const p = document.createElement("p");
+    p.className = "progress";
+    ul.after(p);
+    return p;
+  });
+  function update() {
+    lists.forEach((ul, i) => {
+      const all = ul.querySelectorAll("input");
+      const done = ul.querySelectorAll("input:checked").length;
+      bars[i].innerHTML = `<b>${done}</b> / ${all.length} done`;
+    });
+    try { localStorage.setItem(KEY, JSON.stringify(boxes.map(b => b.checked))); } catch (e) {}
+  }
+  boxes.forEach(b => b.addEventListener("change", update));
+  update();
+</script>
+</body>
+</html>
