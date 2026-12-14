@@ -10,16 +10,14 @@
 #include <vector>
 
 struct Item {
-    // constructors
     Item() : name("default"), count(0) {}
     Item(std::string itemName, int itemCount) : name(std::move(itemName)), count(itemCount) {}
 
-    // Data
     std::string name;
     int count;
 };
 
-// Turns a single line into a vector of individual words
+// Turns a single line into a vector of individual words, quoted text counts as one word
 std::vector<std::string> parseCommand(const std::string &s) {
     std::string holderString = "";
     std::vector<std::string> command;
@@ -27,17 +25,17 @@ std::vector<std::string> parseCommand(const std::string &s) {
     bool justClosedQuotes = false;
 
     for (char ch : s) {
-        // Only a space can follow a closing quote
+        // Kicks back text stuck to the end of a quote, like "sword"shield
         if (justClosedQuotes and ch != ' ') {
             std::cout << "error: text after a closing quote is not valid\n";
             return {};
         }
         justClosedQuotes = false;
 
-        // Handles any strings with quotes
+        // Handles any strings with quotes, so the spaces inside stay part of the word
         if (ch == '"' or seenQuotes == true) {
 
-            // Handles strings with text outside the quotes
+            // Kicks back text stuck to the front of a quote, like long"sword"
             if (holderString != "" and seenQuotes == false) {
                 std::cout << "error: text before an opening quote is not valid\n";
                 return {};
@@ -58,7 +56,7 @@ std::vector<std::string> parseCommand(const std::string &s) {
         // Handles spaces between text outside of quotes
         if (ch == ' ') {
 
-            // Text ready to be commited is committed and holder string is reset
+            // Only saves real text, so extra spaces don't turn into empty words
             if (holderString.empty() == false) {
                 command.push_back(holderString);
             }
@@ -68,7 +66,7 @@ std::vector<std::string> parseCommand(const std::string &s) {
         holderString += ch;
     }
 
-    // both of these handle missing end quotes and empty final strings
+    // Line is done, so kick back a missing end quote or save the last word
     if (seenQuotes) {
         std::cout << "error: missing closing quote\n";
         return {};
@@ -80,7 +78,7 @@ std::vector<std::string> parseCommand(const std::string &s) {
     return command;
 }
 
-// Find an item from a vector
+// Finds where an item is in the inventory, nullopt means it isn't there
 std::optional<std::size_t> findItemIndex(const std::vector<Item> &v, const std::string &s) {
     for (std::size_t i = 0; i < v.size(); i++) {
         if (v[i].name == s) {
@@ -89,9 +87,11 @@ std::optional<std::size_t> findItemIndex(const std::vector<Item> &v, const std::
     }
     return std::nullopt;
 }
+
+// Turns text into an amount, or prints what is wrong with it and returns nullopt
 std::optional<int> parseAmount(const std::string &text) {
 
-    // Attempts to convert the count argument to a number
+    // stoi throws on bad text, so catch it here or the program crashes
     int count = 0;
     std::size_t charsProcessed = 0;
     try {
@@ -104,7 +104,7 @@ std::optional<int> parseAmount(const std::string &text) {
         return std::nullopt;
     }
 
-    // Reject leftover characters, like the "abc" in "3abc"
+    // stoi stops at the first bad character, so without this 3abc would count as 3
     if (text.length() != charsProcessed) {
         std::cout << "error: amount is not a whole number\n";
         return std::nullopt;
@@ -115,9 +115,9 @@ std::optional<int> parseAmount(const std::string &text) {
     }
     return count;
 }
-// Add item to the inventory vector
+
+// Adds a new item, or adds to the count if it already exists
 void addCommand(const std::vector<std::string> &command, std::vector<Item> &inventory) {
-    // Ensure there are the correct number of arguments for command
     if (command.size() != 3) {
         std::cout << "error: usage: add <name> <amount>\n";
         return;
@@ -128,7 +128,7 @@ void addCommand(const std::vector<std::string> &command, std::vector<Item> &inve
         return;
     }
 
-    // if all looks good, add the item or update the item count
+    // If all looks good, add the item or update the item count
     const std::string &name = command[1];
     const std::optional<std::size_t> index = findItemIndex(inventory, name);
 
@@ -138,7 +138,7 @@ void addCommand(const std::vector<std::string> &command, std::vector<Item> &inve
         return;
     }
 
-    // Check there is room before adding, so the total can't overflow an int
+    // Subtract from the max instead of adding first, since adding is what would overflow
     if (*count > std::numeric_limits<int>::max() - inventory[*index].count) {
         std::cout << "error: total would be too large\n";
         return;
@@ -147,6 +147,7 @@ void addCommand(const std::vector<std::string> &command, std::vector<Item> &inve
     std::cout << "added " << *count << ' ' << name << " (now " << inventory[*index].count << ")\n";
 }
 
+// Takes away from an item, everything is checked first so a bad command changes nothing
 void removeCommand(const std::vector<std::string> &command, std::vector<Item> &inventory) {
     if (command.size() != 3) {
         std::cout << "error: usage: remove <name> <amount>\n";
@@ -174,10 +175,11 @@ void removeCommand(const std::vector<std::string> &command, std::vector<Item> &i
 
     inventory[*index].count -= *count;
 
-    // Print before erasing, because the index no longer points at this item afterwards
+    // Print before erasing, since the index won't point at this item after
     std::cout << "removed " << *count << ' ' << name << " (now " << inventory[*index].count
               << ")\n";
 
+    // Gets rid of empty items so show never prints a 0
     if (inventory[*index].count < 1) {
         inventory.erase(inventory.begin() + static_cast<std::ptrdiff_t>(*index));
     }
@@ -201,20 +203,21 @@ void showHelp() {
               << "Put quotes around names with spaces: add \"long sword\" 1\n";
 }
 
+// Keeps taking commands until quit or Ctrl+D
 void mainLoop() {
     std::vector<Item> inventory;
 
     while (true) {
-        std::cout << '>'; // Prompt
+        std::cout << '>';
 
-        // Turn the string into a vector of commands
+        // ws skips blank lines, and getline fails on Ctrl+D so we can exit
         std::string input;
         if (!std::getline(std::cin >> std::ws, input)) {
             break;
         }
         std::vector<std::string> parsedCommand = parseCommand(input);
 
-        // Command block
+        // Empty means the parser had nothing to run, so just ask again
         if (parsedCommand.empty()) {
             continue;
         } else if (parsedCommand[0] == "quit") {
