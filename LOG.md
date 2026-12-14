@@ -1,5 +1,5 @@
 # Learning Log
-## 2026-12-13
+## 2026-12-12
 - **Chapter:** (N/A)
 - **Built:**
   - Command parser that splits a line into words, supports quoted names, and rejects bad quotes
@@ -15,8 +15,32 @@
 - **Enjoyed:** Building the parser and finding edge cases that would cause an invalid command to execute
 - **Study:** C++ Primer §2.3.1 and §6.2 (references), §2.2.4 (scope), §2.4 (`const`), §5.6 (exceptions), §2.1.2 (signed/unsigned)
 - **Next step:**
-  - [ ] Add the missing `return` in the second `catch`
-  - [ ] Remove the branch in `addCommand` that can never run
-  - [ ] Handle totals too big for an `int`
-  - [ ] Pull amount checking into `parseAmount`
-  - [ ] Write `show`, then `remove` (try it without help first), then `help`
+  - [X] Add the missing `return` in the second `catch`
+  - [X] Remove the branch in `addCommand` that can never run
+  - [X] Handle totals too big for an `int`
+  - [X] Pull amount checking into `parseAmount`
+  - [X] Write `show`, then `remove` (try it without help first), then `help`
+
+## 2026-12-13 (session 2)
+- **Chapter:** (N/A)
+- **Built:**
+  - `show` command: prints each item and its count
+  - `parseAmount`: shared amount check that returns `std::optional<int>`
+  - `remove` command: subtracts from an item and erases it at 0
+  - M0 features finished, and the brief's acceptance tests pass
+- **Had help with:** using the value inside an `optional`, the signed/unsigned warning on `erase`
+- **Done by AI:** review cleanup, `int` overflow check, rejecting text after a closing quote, `help`, `error:` messages, confirmations
+- **Bugs I hit:**
+  - Used a `std::optional<int>` as if it were a plain `int`; it has to be checked, then opened with `*`
+  - `parseAmount` printed the `add` usage message when `remove` called it
+  - Adding to a very large count could overflow an `int`
+- **Confused by:** `std::optional<>`
+- **Learned:** an index no longer points at the same item after `erase`, so print or use the item first
+- **Enjoyed:** creating the parseAmount command and simplifying the whole of the program that way.
+- **Study:** C++ Primer §3.4.2 (iterator arithmetic), §9.3.3 (erasing elements), §4.11.3 (`static_cast`)
+- **Next step:**
+  - [ ] Explain why `max - current` is safe and what `justClosedQuotes` does
+  - [ ] Clean up names and comments, and delete the unused `Item()` constructor
+  - [ ] Print an error when the input is only `""`
+  - [ ] Rewrite M0 from memory with no help, and keep a list of where I get stuck
+  - [ ] Read PPP3 Ch 8 before starting M1
