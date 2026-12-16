@@ -14,26 +14,30 @@ struct Item {
     std::string name;
     int amount;
 };
-// Requires the function to have the argument std::cin for this to work
-// splits input stream by spaces into a vector
-std::vector<std::string> parseCommand(std::string &command) {
-
-    std::vector<std::string> commands;
-    if (!command.empty()) {
-        std::istringstream iss(command);
-        std::string word;
-
-        while (iss >> std::ws >> word) {
-            commands.push_back(word);
-        }
-    }
-    return commands;
-}
 
 void genericError() {
     std::cout << "Error: Invalid syntax. Use [help] to view how to use this command.\n";
     return;
 }
+
+// Requires the function to have the argument std::cin for this to work
+// splits input stream by spaces into a vector
+std::vector<std::string> parseCommand(std::string &command) {
+
+    std::vector<std::string> commands;
+    if (command == "") {
+        genericError();
+        return {};
+    }
+    std::istringstream iss(command);
+    std::string word;
+
+    while (iss >> std::ws >> word) {
+        commands.push_back(word);
+    }
+    return commands;
+}
+
 // Make sure that command is in the following format:
 // [command 1]: add [command 2]: Item name [command 3]: Item Count.
 void addItem(const std::vector<std::string> &Command) {
@@ -54,7 +58,9 @@ void addItem(const std::vector<std::string> &Command) {
 }
 
 void mainLoop() {
-    std::vector<std::string> command = parseCommand();
+    std::string input;
+    std::getline(std::cin >> std::ws, input);
+    std::vector<std::string> command = parseCommand(input);
     std::cout << command.size() << '\n';
 
     if (command.size() < 1) {
