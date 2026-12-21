@@ -212,7 +212,8 @@ void mainLoop() {
 
         // ws skips blank lines, and getline fails on Ctrl+D so we can exit
         std::string input;
-        if (!std::getline(std::cin >> std::ws, input)) {
+        if (!std::getline(std::cin, input)) {
+            std::cout << '\n';
             break;
         }
         std::vector<std::string> parsedCommand = parseCommand(input);
